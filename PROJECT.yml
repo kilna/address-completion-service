@@ -1,0 +1,5 @@
+image: address-completion-service
+description: Address autocomplete and validation service (FastAPI)
+platforms:
+  - linux/amd64
+  - linux/arm64

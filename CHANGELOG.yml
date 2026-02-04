@@ -1,0 +1,8 @@
+v0.1.0:
+  date: 2025-02-03
+  description: |
+    * FastAPI service for address autocomplete (predictions) and validation
+    * Proxies to Google Place Autocomplete and Address Validation APIs
+    * Stand-alone example form at /
+    * Helm chart for Kubernetes
+    * Make-based build and release

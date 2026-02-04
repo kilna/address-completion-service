@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "address-completion-service.fullname" . }}
+  labels:
+    {{- include "address-completion-service.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "address-completion-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "address-completion-service.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "address-completion-service.serviceAccountName" . }}
+      securityContext:
+        {{- .Values.podSecurityContext | toYaml | nindent 8 }}
+      containers:
+        - name: main
+          {{- include "address-completion-service.imageYaml" . | nindent 10 }}
+          securityContext:
+            {{- .Values.securityContext | toYaml | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.containerPort }}
+              protocol: TCP
+          env:
+            - name: GOOGLE_MAPS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret | default (include "address-completion-service.fullname" .) }}
+                  key: GOOGLE_MAPS_API_KEY
+            {{- with .Values.env.GOOGLE_MAPS_AUTOCOMPLETE_URL }}
+            - name: GOOGLE_MAPS_AUTOCOMPLETE_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.env.GOOGLE_MAPS_VALIDATE_ADDRESS_URL }}
+            - name: GOOGLE_MAPS_VALIDATE_ADDRESS_URL
+              value: {{ . | quote }}
+            {{- end }}
+          livenessProbe:
+            {{- .Values.livenessProbe | toYaml | nindent 12 }}
+          readinessProbe:
+            {{- .Values.readinessProbe | toYaml | nindent 12 }}
+          resources:
+            {{- .Values.resources | toYaml | nindent 12 }}
+      nodeSelector:
+        {{- .Values.nodeSelector | toYaml | nindent 8 }}
+      affinity:
+        {{- .Values.affinity | toYaml | nindent 8 }}
+      tolerations:
+        {{- .Values.tolerations | toYaml | nindent 8 }}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Address completion — example form</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.25rem; }
+    label { display: block; margin-top: 1rem; font-weight: 500; }
+    input, button { font-size: 1rem; padding: 0.5rem; width: 100%; }
+    button { margin-top: 1rem; cursor: pointer; }
+    #suggestions { list-style: none; margin: 0; padding: 0; border: 1px solid #ccc; border-top: 0; max-height: 12rem; overflow-y: auto; }
+    #suggestions li { padding: 0.5rem 0.75rem; cursor: pointer; border-bottom: 1px solid #eee; }
+    #suggestions li:hover, #suggestions li.selected { background: #f0f0f0; }
+    #suggestions:empty { display: none; }
+    .result { margin-top: 1rem; padding: 1rem; background: #f8f8f8; border-radius: 4px; white-space: pre-wrap; font-size: 0.9rem; }
+    .error { color: #c00; }
+    .hint { font-size: 0.875rem; color: #666; margin-top: 0.25rem; }
+  </style>
+</head>
+<body>
+  <h1>Address completion — example form</h1>
+  <p class="hint">Uses this service’s <code>/api/address/predictions</code> and <code>/api/address/validate</code>. Works only when the server has no API key auth (API_KEYS/API_KEY unset).</p>
+
+  <form id="form">
+    <label for="address">Address (start typing for suggestions)</label>
+    <input type="text" id="address" name="address" autocomplete="off" placeholder="e.g. 1600 Amphitheatre">
+    <ul id="suggestions" role="listbox" aria-label="Address suggestions"></ul>
+
+    <button type="button" id="validate">Validate selected address</button>
+  </form>
+
+  <div id="result" class="result" style="display: none;"></div>
+
+  <script>
+    (function () {
+      const base = window.location.origin;
+      const addressInput = document.getElementById('address');
+      const suggestionsEl = document.getElementById('suggestions');
+      const validateBtn = document.getElementById('validate');
+      const resultEl = document.getElementById('result');
+
+      let debounceTimer;
+      let currentPredictions = [];
+
+      addressInput.addEventListener('input', function () {
+        clearTimeout(debounceTimer);
+        const q = this.value.trim();
+        suggestionsEl.innerHTML = '';
+        resultEl.style.display = 'none';
+        if (q.length < 2) return;
+        debounceTimer = setTimeout(function () {
+          fetch(base + '/api/address/predictions?address=' + encodeURIComponent(q))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              currentPredictions = (data.predictions || []).slice(0, 8);
+              suggestionsEl.innerHTML = currentPredictions.map(function (p, i) {
+                const desc = p.description || '';
+                const sub = (p.structured_formatting && p.structured_formatting.secondary_text) || '';
+                return '<li role="option" data-index="' + i + '" data-description="' + desc.replace(/"/g, '&quot;') + '">' +
+                  (sub ? '<strong>' + desc + '</strong><br><span class="hint">' + sub + '</span>' : desc) + '</li>';
+              }).join('');
+            })
+            .catch(function (err) {
+              resultEl.textContent = 'Predictions error: ' + err.message;
+              resultEl.className = 'result error';
+              resultEl.style.display = 'block';
+            });
+        }, 200);
+      });
+
+      suggestionsEl.addEventListener('click', function (e) {
+        const li = e.target.closest('li[data-index]');
+        if (!li) return;
+        const desc = li.getAttribute('data-description');
+        if (desc) {
+          addressInput.value = desc;
+          suggestionsEl.innerHTML = '';
+        }
+      });
+
+      validateBtn.addEventListener('click', function () {
+        const address = addressInput.value.trim();
+        resultEl.style.display = 'block';
+        resultEl.className = 'result';
+        resultEl.textContent = 'Validating…';
+        if (!address) {
+          resultEl.textContent = 'Enter or select an address first.';
+          resultEl.className = 'result error';
+          return;
+        }
+        fetch(base + '/api/address/validate?address=' + encodeURIComponent(address))
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.error) {
+              resultEl.textContent = 'Error: ' + data.error;
+              resultEl.className = 'result error';
+            } else {
+              resultEl.textContent = JSON.stringify(data, null, 2);
+            }
+          })
+          .catch(function (err) {
+            resultEl.textContent = 'Validation error: ' + err.message;
+            resultEl.className = 'result error';
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

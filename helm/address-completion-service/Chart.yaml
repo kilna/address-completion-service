@@ -1,0 +1,7 @@
+apiVersion: v2
+name: address-completion-service
+description: Address autocomplete and validation service (FastAPI)
+
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

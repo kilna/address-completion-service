@@ -1,0 +1,61 @@
+# Default values for address-completion-service.
+replicaCount: 1
+
+image:
+  registry: ""  # e.g. ghcr.io/your-org or leave empty for local
+  repository: address-completion-service
+  pullPolicy: IfNotPresent
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext: {}
+securityContext: {}
+
+service:
+  type: ClusterIP
+  port: 80
+  containerPort: 8000
+
+ingress:
+  enabled: false
+
+resources: {}
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: http
+readinessProbe:
+  httpGet:
+    path: /health
+    port: http
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+env:
+  GOOGLE_MAPS_API_KEY: ""
+  # GOOGLE_MAPS_AUTOCOMPLETE_URL: ""
+  # GOOGLE_MAPS_VALIDATE_ADDRESS_URL: ""
+
+existingSecret: ""  # name of Secret containing GOOGLE_MAPS_API_KEY (key: GOOGLE_MAPS_API_KEY)
+createSecret: false  # when true, create a Secret from env.GOOGLE_MAPS_API_KEY (dev only)
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
